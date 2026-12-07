@@ -38,9 +38,10 @@ foreach (GameTarget target in new[] { GameTarget.Legacy, GameTarget.Enhanced })
     var ydd = new FiveFury.Ydd.Ydd(target);
     ydd.Drawables.Add(new(new("triangle"), drawable));
     File.WriteAllBytes(prefix + ".ydd", ydd.Write());
-    var animation = new Animation { Name = "motion" };
+    // Two frames (one interval) over 1/30 s: the smallest animation FiveFury.NET accepts.
+    var animation = new Animation { Name = "motion", FrameCount = 2, Duration = 1f / 30f };
     animation.Tracks.Add(new(17, AnimationTrackId.BoneTranslation, AnimationTrackFormat.Vector3));
-    var sequence = new AnimationSequence(1);
+    var sequence = new AnimationSequence(2);
     var track = new SequenceTrack();
     track.Channels.Add(new StaticVector3Channel(new(1, 2, 3)));
     sequence.Tracks.Add(track);
