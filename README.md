@@ -94,10 +94,6 @@ package.ps1           release staging and zip
 | [Resource scope and remaining work](docs/limitations.md) | Supported resource types and known limits |
 | [Testing](docs/testing.md) | Test suites and optional installed-game checks |
 
-## Contributing
-
-See [CONTRIBUTING.md](CONTRIBUTING.md).
-
 ## License
 
 SandLoader is released under the MIT License; see [LICENSE](LICENSE).
