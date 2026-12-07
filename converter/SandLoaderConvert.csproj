@@ -1,0 +1,52 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- SandLoaderConvert.dll: NativeAOT bridge exposing the C ABI of include/sandloader/sl_convert.h over FiveFury.NET's
+       YTD/YDR/YDD/YFT/YCD/YBN/YMAP/YTYP/YNV/YND readers and writers. Built by ../build.ps1 (skip with -NoConverter); SandLoader works without it.
+       FiveFury.NET location: -p:FiveFuryDir=<checkout> or the SANDLOADER_FIVEFURY_DIR environment variable
+       (default %USERPROFILE%\Documents\FiveFury.NET). Only its managed FiveFury/FiveFury.csproj is referenced. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <AssemblyName>SandLoaderConvert</AssemblyName>
+    <RootNamespace>SandLoader.Convert</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <IsAotCompatible>true</IsAotCompatible>
+    <PublishAot>true</PublishAot>
+    <NativeLib>Shared</NativeLib>
+    <SelfContained>true</SelfContained>
+    <!-- Size: every switch below removes code the bridge never needs (see docs/conversion.md for the measured effect). -->
+    <OptimizationPreference>Size</OptimizationPreference>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <UseSystemResourceKeys>true</UseSystemResourceKeys>
+    <StackTraceSupport>false</StackTraceSupport>
+    <EventSourceSupport>false</EventSourceSupport>
+    <DebuggerSupport>false</DebuggerSupport>
+    <MetricsSupport>false</MetricsSupport>
+    <MetadataUpdaterSupport>false</MetadataUpdaterSupport>
+    <UseNativeHttpHandler>false</UseNativeHttpHandler>
+    <EnableUnsafeBinaryFormatterSerialization>false</EnableUnsafeBinaryFormatterSerialization>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <GenerateRuntimeConfigurationFiles>false</GenerateRuntimeConfigurationFiles>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+  <PropertyGroup>
+    <FiveFuryDir Condition="'$(FiveFuryDir)' == ''">$(SANDLOADER_FIVEFURY_DIR)</FiveFuryDir>
+    <FiveFuryDir Condition="'$(FiveFuryDir)' == ''">$(USERPROFILE)\Documents\FiveFury.NET</FiveFuryDir>
+    <FiveFuryProject>$([System.IO.Path]::Combine('$(FiveFuryDir)', 'FiveFury', 'FiveFury.csproj'))</FiveFuryProject>
+    <!-- FiveFury's optional native texture/audio builds are never needed for resource conversion. The targets file embeds its
+         shader catalogs without indentation (identical tokens); it applies to this build of FiveFury only. -->
+    <FiveFuryBuildProperties>BuildNativeTextures=false;BuildNativeAudio=false;CustomAfterMicrosoftCommonTargets=$(MSBuildThisFileDirectory)FiveFury.SandLoader.targets</FiveFuryBuildProperties>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(FiveFuryProject)" AdditionalProperties="$(FiveFuryBuildProperties)" />
+    <!-- Listed with the same properties FiveFury passes on, so the transitive reference is the same single build of it. -->
+    <ProjectReference Include="$([System.IO.Path]::Combine('$(FiveFuryDir)', 'external', 'CommonFury', 'CommonFury', 'CommonFury.csproj'))"
+                      AdditionalProperties="$(FiveFuryBuildProperties)" />
+  </ItemGroup>
+  <Target Name="SandLoaderCheckFiveFury" BeforeTargets="CollectPackageReferences;ResolveProjectReferences">
+    <Error Condition="!Exists('$(FiveFuryProject)')" Text="FiveFury.NET not found at $(FiveFuryDir); pass -p:FiveFuryDir=... or set SANDLOADER_FIVEFURY_DIR." />
+  </Target>
+</Project>

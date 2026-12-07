@@ -1,0 +1,52 @@
+<Project>
+  <!-- Imported only into SandLoaderConvert's own build of FiveFury.csproj (CustomAfterMicrosoftCommonTargets, set by the
+       ProjectReference in SandLoaderConvert.csproj); the FiveFury.NET checkout is not modified. FiveFury embeds its Legacy and
+       Enhanced shader catalogs as indented JSON (about 4 MB, the largest part of the bridge). This embeds the same catalogs with
+       the whitespace between JSON tokens removed: every token, including number spelling and member order, is unchanged, so
+       the parsed catalogs are identical. The original manifest resource names are kept. -->
+  <UsingTask TaskName="SandLoaderCompactJson" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Source ParameterType="System.String" Required="true" />
+      <Destination ParameterType="System.String" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        byte[] input = System.IO.File.ReadAllBytes(Source);
+        var output = new System.IO.MemoryStream(input.Length);
+        int start = input.Length >= 3 && input[0] == 0xEF && input[1] == 0xBB && input[2] == 0xBF ? 3 : 0;
+        bool text = false, escaped = false;
+        for (int i = start; i < input.Length; ++i)
+        {
+            byte c = input[i];
+            if (text)
+            {
+                if (escaped) escaped = false;
+                else if (c == (byte)'\\') escaped = true;
+                else if (c == (byte)'"') text = false;
+            }
+            else if (c == (byte)' ' || c == (byte)'\t' || c == (byte)'\r' || c == (byte)'\n') continue;
+            else if (c == (byte)'"') text = true;
+            output.WriteByte(c);
+        }
+        if (text) { Log.LogError("Unterminated JSON string in " + Source); return false; }
+        System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(Destination));
+        byte[] compact = output.ToArray();
+        if (!System.IO.File.Exists(Destination) || !System.Linq.Enumerable.SequenceEqual(System.IO.File.ReadAllBytes(Destination), compact))
+            System.IO.File.WriteAllBytes(Destination, compact);
+        Log.LogMessage(MessageImportance.High, "SandLoaderConvert: compacted " + System.IO.Path.GetFileName(Source) + " " + input.Length + " -> " + compact.Length + " bytes");
+      ]]></Code>
+    </Task>
+  </UsingTask>
+  <Target Name="SandLoaderCompactShaderCatalogs" BeforeTargets="PrepareForBuild" Condition="'$(MSBuildProjectName)' == 'FiveFury'">
+    <ItemGroup>
+      <_SandLoaderCatalog Include="@(EmbeddedResource)" Condition="'%(Extension)' == '.json'" />
+    </ItemGroup>
+    <!-- A FiveFury.NET that embeds no JSON catalogs (compact binary ones instead) is built unchanged. -->
+    <SandLoaderCompactJson Condition="'@(_SandLoaderCatalog)' != ''" Source="%(_SandLoaderCatalog.FullPath)" Destination="$(IntermediateOutputPath)sandloader\%(_SandLoaderCatalog.Filename)%(_SandLoaderCatalog.Extension)" />
+    <ItemGroup Condition="'@(_SandLoaderCatalog)' != ''">
+      <EmbeddedResource Remove="@(_SandLoaderCatalog)" />
+      <EmbeddedResource Include="$(IntermediateOutputPath)sandloader\%(_SandLoaderCatalog.Filename)%(_SandLoaderCatalog.Extension)"
+                        LogicalName="$(RootNamespace).$([System.String]::Copy('%(_SandLoaderCatalog.Identity)').Replace('\','.').Replace('/','.'))" />
+    </ItemGroup>
+  </Target>
+</Project>

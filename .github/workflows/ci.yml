@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and test (${{ matrix.configuration }})
+    runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        configuration: [Release, Debug]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache fetched dependencies
+        uses: actions/cache@v4
+        with:
+          path: build/_deps/*-src
+          key: deps-${{ hashFiles('cmake/Dependencies.cmake') }}
+
+      - name: Build and run tests
+        shell: pwsh
+        run: ./build.ps1 -Configuration ${{ matrix.configuration }} -NoConverter
+
+      - name: Upload build
+        if: matrix.configuration == 'Release'
+        uses: actions/upload-artifact@v4
+        with:
+          name: SandLoader-${{ github.sha }}
+          path: |
+            build/Release/SandLoader.asi
+            build/Release/SandLoader.ini
+            build/Release/SandLoaderCheck.exe
+            build/Release/mod.example.json
+            build/Release/licenses/
+          if-no-files-found: error
+
+  format:
+    name: clang-format
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install clang-format 19
+        run: pipx install clang-format==19.1.5
+      - name: Check formatting
+        run: |
+          clang-format --dry-run --Werror \
+            src/*/*.cpp src/*/*.hpp include/sandloader/*.hpp include/sandloader/*.h tests/*.cpp tests/*.hpp

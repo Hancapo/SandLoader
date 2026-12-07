@@ -1,0 +1,30 @@
+# Build outputs
+/build/
+/build-*/
+/out/
+/dist/
+/.vs/
+CMakeUserPresets.json
+*.user
+tests/fivefury/bin/
+tests/fivefury/obj/
+# .NET outputs when the bridge or its fixture tool are built without build.ps1's ArtifactsPath
+converter/bin/
+converter/obj/
+tests/convert-fixtures/bin/
+tests/convert-fixtures/obj/
+
+# Local key overrides and files the loader or tests create at runtime
+/SandLoader.keys/
+resource-fixtures/
+SandLoader.log
+SandLoader.*.log
+SandLoader.live/
+.tmp/
+
+# Editor and OS clutter
+__pycache__/
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini

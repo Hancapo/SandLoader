@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "name": "My Graphics Mod",
+  "version": "1.0.0",
+  "author": "Author Name",
+  "description": "Updated lighting, weather, and visual settings.",
+  "image": "resources/preview.png",
+  "types": ["graphics", "weather"]
+}
